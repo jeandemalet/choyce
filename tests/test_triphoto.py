@@ -711,7 +711,8 @@ def test_cache_upkeep(base):
     assert len(started) == 1 and any(Path(r) == root for r in started[0].roots)
     started[0].run()
     window.pool.start = real_start
-    # A preview gone is made again when the photo is shown.
+    # A preview gone is made again when the photo is shown. Nothing must still be writing in the folder.
+    settle(window, lambda: not window.background_tasks() and not any(previews.glob('*.tmp')), 15000)
     shutil.rmtree(previews)
     window.set_folder(root)
     settle(window, lambda: any(previews.glob('qt-*.png')), 10000)
@@ -2404,6 +2405,7 @@ def test_activity_bar(base):
     assert activity.geometry().bottom() < review.mapTo(window, review.bar.geometry().topLeft()).y()
     window.set_view('classic')
     review.analysis_left = 0
+    settle(window, lambda: not window.background_tasks(), 15000)
     activity.poll()
     assert not activity.isVisible() and not activity.peaks
     # It never takes a click from what lies under it.
